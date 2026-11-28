@@ -279,9 +279,6 @@ if root:
 	   [env.Doc(prog,'M' + prog+'.cu') for prog in cuda_mains + cuda_mpi_mains]+ \
 	   [env.Doc(prog,'M'+prog+'.f90',lang='f90') for prog in f90_mains]+\
 	   [env.Doc(prog,'M'+prog+'.py',lang='python') for prog in pymains]
-    if HIPCC:
-        for hip_prog in hip_progs:
-            docs.append(env.Doc(hip_prog+'_hip', 'M'+hip_prog+'.hip'))
     env.Depends(docs,'#/framework/rsf/doc.py')	
 
     doc = env.RSF_Docmerge(main,docs)

@@ -72,8 +72,6 @@ if root:
     main = 'sf%s.py' % user
 
     docs = [env.Doc(prog,'M' + prog+'.cu') for prog in mains]
-    if HIPCC:
-        docs.append(env.Doc('gpuktmig_hip', 'Mgpuktmig.hip'))
     env.Depends(docs,'#/framework/rsf/doc.py')	
     
     doc = env.RSF_Docmerge(main,docs)

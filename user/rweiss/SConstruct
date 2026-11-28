@@ -122,9 +122,6 @@ if root:
     main = 'sf%s.py' % user
 
     docs = [env.Doc(prog,'M' + prog+'.cu') for prog in cuda_mains + cuda_mpi_mains]
-    if HIPCC:
-        for hip_prog in hip_progs:
-            docs.append(env.Doc(hip_prog+'_hip', 'M'+hip_prog+'.hip'))
     env.Depends(docs,'#/framework/rsf/doc.py')	
     
     doc = env.RSF_Docmerge(main,docs)
