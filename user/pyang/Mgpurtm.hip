@@ -496,8 +496,11 @@ int main(int argc, char* argv[])
 	    cuda_record<<<(ng+255)/256, 256>>>(d_sp0, &d_dobs[kt*ng], d_Gxz, ng);
 	    cuda_mute<<<(ng+511)/512, 512>>>(&d_dobs[kt*ng], gzbeg, szbeg, gxbeg, sxbeg+is*jsx, jgx, kt, tdmute, vmute, dt, dz, dx, ng);
 
-	    if(kt<nt_h) hipHostGetDevicePointer(&ptr, &h_boundary[kt*2*(NJ-1)*(nx+nz)], 0);
-	    else  ptr=&d_boundary[(kt-nt_h)*2*(NJ-1)*(nx+nz)];
+	    if(kt<nt_h) {
+		void *mapped=NULL;
+		hipHostGetDevicePointer(&mapped, &h_boundary[kt*2*(NJ-1)*(nx+nz)], 0);
+		ptr=(float*)mapped;
+	    } else  ptr=&d_boundary[(kt-nt_h)*2*(NJ-1)*(nx+nz)];
 	    cuda_rw_innertb<<<dimgtb2, dimbtb2>>>(ptr, 	d_sp0, npml, nnz, nnx, NJ, false);
 	    cuda_rw_innerlr<<<dimglr2, dimblr2>>>(&ptr[2*(NJ-1)*nx], d_sp0, npml, nnz, nnx, NJ, false);
 	}
@@ -507,8 +510,11 @@ int main(int argc, char* argv[])
 	for(kt=nt-1; kt>-1; kt--)
 	{
 	    /* read saved boundary */
-	    if(kt<nt_h) hipHostGetDevicePointer(&ptr, &h_boundary[kt*2*(NJ-1)*(nx+nz)], 0);
-	    else  ptr=&d_boundary[(kt-nt_h)*2*(NJ-1)*(nx+nz)];
+	    if(kt<nt_h) {
+		void *mapped=NULL;
+		hipHostGetDevicePointer(&mapped, &h_boundary[kt*2*(NJ-1)*(nx+nz)], 0);
+		ptr=(float*)mapped;
+	    } else  ptr=&d_boundary[(kt-nt_h)*2*(NJ-1)*(nx+nz)];
 	    cuda_rw_innertb<<<dimgtb2, dimbtb2>>>(ptr, 		d_sp1, npml, nnz, nnx, NJ, true);
 	    cuda_rw_innerlr<<<dimglr2, dimblr2>>>(&ptr[2*(NJ-1)*nx], d_sp1, npml, nnz, nnx, NJ, true);
 

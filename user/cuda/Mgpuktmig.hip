@@ -103,7 +103,7 @@ int main (int argc, char* argv[]) {
     float4 *d_ixy;
     uint *d_ap;
     int devcnt = 0;
-    CUdevice devnum = 0; /* Use the first device by default */
+    int devnum = 0; /* Use the first device by default */
     size_t cudamem = 0;
     hipDeviceProp_t deviceProp;
     sf_timer total_timer, memcpy_timer,
@@ -522,7 +522,7 @@ int main (int argc, char* argv[]) {
             sf_timer_stop (memcpy_timer);
             sf_timer_start (aux_kernel_timer);
         }
-        sf_gpu_ktmig_ixy<<<dimgrid, dimblock>>>(d_ixy);
+        sf_gpu_ktmig_ixy<<<dimgrid, dimblock>>>(d_ixy, t_sxy, t_gxy);
         hipDeviceSynchronize ();
         sf_check_gpu_error ("Distance kernel invocation");
         if (verb) {
@@ -572,9 +572,9 @@ int main (int argc, char* argv[]) {
             dimgrid = dim3 (ont/BLOCK_SIZE, l < MAX_GRID_SIZE
                                             ? l : MAX_GRID_SIZE, 1);
             if (aa)
-                sf_gpu_ktmig_kernel<<<dimgrid, dimblock>>>(d_v, d_img, n);
+                sf_gpu_ktmig_kernel<<<dimgrid, dimblock>>>(d_v, d_img, n, t_ap, t_ixy, t_i);
             else
-                sf_gpu_ktmig_noaa_kernel<<<dimgrid, dimblock>>>(d_v, d_img, n);
+                sf_gpu_ktmig_noaa_kernel<<<dimgrid, dimblock>>>(d_v, d_img, n, t_ap, t_ixy, t_i);
             hipDeviceSynchronize ();
             sf_check_gpu_error ("Migration kernel invocation");
             l = l < MAX_GRID_SIZE ? 0 : l - MAX_GRID_SIZE;

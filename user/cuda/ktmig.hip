@@ -195,7 +195,8 @@ __global__ void sf_gpu_ktmig_acint (float *t, const unsigned int n) {
 /*
   ixy[onx*ony*c_obn] - surface vectors to source and receiver for each image location
 */
-__global__ void sf_gpu_ktmig_ixy (float4 *ixy) {
+__global__ void sf_gpu_ktmig_ixy (float4 *ixy, hipTextureObject_t t_sxy,
+                                   hipTextureObject_t t_gxy) {
     int i;
     float x, y; /* Image locations */
     float2 xy; /* Source/receiver locations */
@@ -230,7 +231,10 @@ __global__ void sf_gpu_ktmig_ixy (float4 *ixy) {
   lshift             - shift from the beginning of the array of aperture indices.
 */
 __global__ void sf_gpu_ktmig_kernel (float *vrms, float *image,
-                                     const unsigned int lshift) {
+                                     const unsigned int lshift,
+                                     hipTextureObject_t t_ap,
+                                     hipTextureObject_t t_ixy,
+                                     hipTextureObject_t t_i) {
     /* Index within the output trace */
     const unsigned int tidx = blockDim.x*blockIdx.x + threadIdx.x;
     /* Index within the aperture block */
@@ -304,7 +308,10 @@ __global__ void sf_gpu_ktmig_kernel (float *vrms, float *image,
   lshift             - shift from the beginning of the array of aperture indices
 */
 __global__ void sf_gpu_ktmig_noaa_kernel (float *vrms, float *image,
-                                          const unsigned int lshift) {
+                                          const unsigned int lshift,
+                                          hipTextureObject_t t_ap,
+                                          hipTextureObject_t t_ixy,
+                                          hipTextureObject_t t_i) {
     /* Index within the output trace */
     const unsigned int tidx = blockDim.x*blockIdx.x + threadIdx.x;
     /* Index within the aperture block */
