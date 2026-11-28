@@ -4,7 +4,7 @@ import struct
 import sys
 from pathlib import Path
 
-PEAK_FLOOR = 1e-8
+PEAK_FLOOR = 1e-12
 
 
 def read_rsf(path):
