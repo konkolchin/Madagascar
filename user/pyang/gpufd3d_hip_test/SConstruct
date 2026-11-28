@@ -1,0 +1,33 @@
+from rsf.proj import *
+
+# One homogeneous 48^3 shot, one Ricker source.
+# v=2000 m/s, dx=10 m, dt=0.001 s. If a snapshot is non-finite, lower dt.
+# sfgpufd3d writes the pressure volume at kt, not a receiver gather.
+# Copy snap-cuda.rsf and snap-cuda-time.txt from the NVIDIA host when the
+# two binaries cannot run on the same machine, then build gate.txt here.
+pars = (
+    'nt=250 dt=0.001 kt=200 fm=15 ns=1 '
+    'szbeg=24 sxbeg=24 sybeg=24 jsz=1 jsx=1 jsy=1'
+)
+
+Flow('vel', None,
+     'math n1=48 n2=48 n3=48 d1=10 d2=10 d3=10 output=2000')
+
+# rsfflow=0 looks the installed name up in $RSFROOT/bin. stdout=-1 keeps
+# the redirects in this command (the default stdout=0 sends the snapshot
+# to /dev/null).
+shot = pars + ' < $SOURCE > ${TARGETS[0]} 2> ${TARGETS[1]}'
+
+Flow('snap-cuda snap-cuda-time.txt', 'vel',
+     'sfgpufd3d ' + shot, stdin=0, stdout=-1, rsfflow=0)
+Flow('snap-hip snap-hip-time.txt', 'vel',
+     'sfgpufd3d_hip ' + shot, stdin=0, stdout=-1, rsfflow=0)
+
+Flow('diff', 'snap-cuda snap-hip', 'add scale=1,-1 ${SOURCES[1]}')
+Flow('cuda.attr', 'snap-cuda', 'attr')
+Flow('diff.attr', 'diff', 'attr')
+
+Flow('gate.txt',
+     'snap-cuda snap-hip snap-cuda-time.txt snap-hip-time.txt',
+     'python3 check_gate.py ${SOURCES[0]} ${SOURCES[1]} ${SOURCES[2]} ${SOURCES[3]} $TARGET',
+     stdin=0, stdout=-1, rsfflow=0)
