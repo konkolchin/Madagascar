@@ -1,4 +1,8 @@
+import os
 from rsf.proj import *
+
+bindir = os.path.join(os.environ.get('RSFROOT', ''), 'bin')
+prog = os.path.join(bindir, 'sfgpurtm_hip')
 
 # One 2-D two-layer shot. phost=10 stores part of the effective
 # boundary in mapped host memory, which is the HIP-specific path.
@@ -12,11 +16,10 @@ pars = (
     'order=6 phost=10 vmute=1500 csdgather=n'
 )
 
-Flow('vel', None,
-     'math n1=48 n2=64 d1=10 d2=10 output="x1<240?1500:2500"')
+Flow('vel.rsf', None, 'python3 make_vel.py', stdin=0, stdout=-1, rsfflow=0)
 
-Flow('imag1 imag2 time.txt', 'vel',
-     'sfgpurtm_hip ' + pars +
+Flow('imag1 imag2 time.txt', 'vel.rsf',
+     prog + ' ' + pars +
      ' imag2=${TARGETS[1]} < $SOURCE > ${TARGETS[0]} 2> ${TARGETS[2]}',
      stdin=0, stdout=-1, rsfflow=0)
 

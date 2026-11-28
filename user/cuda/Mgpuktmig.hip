@@ -211,8 +211,18 @@ int main (int argc, char* argv[]) {
        5*onx*ony - array of source and receiver coordinates + aperture indices,
        2*nt + 4*onx*ony - for each trace there should be double space for time samples +
                           surface vectors to image points */
-    btr = (cudamem/sizeof(float) - 2*osize - 5*onx*ony)/(2*nt + 4*onx*ony);
-    if (btr < 1 || btr*nt*sizeof(float) > cudamem)
+    /* 64-bit arithmetic. A 16 GB or 24 GB device overflows a 32-bit btr
+       before the trace-count cap below is applied. */
+    {
+        long long numer = (long long)(cudamem/sizeof(float))
+                          - 2*(long long)osize - 5*(long long)onx*(long long)ony;
+        long long denom = 2*(long long)nt + 4*(long long)onx*(long long)ony;
+        long long btr64 = denom > 0 ? numer / denom : 0;
+        if (btr64 > 2147483647LL) btr64 = 2147483647LL;
+        if (btr64 < 0) btr64 = 0;
+        btr = (int)btr64;
+    }
+    if (btr < 1 || (long long)btr*(long long)nt*(long long)sizeof(float) > (long long)cudamem)
         sf_error ("Not enough memory to migrate this dataset");
     if (verb)
         sf_warning ("Maximum number of traces per block - %d", btr);

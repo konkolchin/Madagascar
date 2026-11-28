@@ -1,4 +1,7 @@
+import os
 from rsf.proj import *
+
+bindir = os.path.join(os.environ.get('RSFROOT', ''), 'bin')
 
 # Observed shots come from sfgenshots_hip on the true model. The same
 # stencil is what sfgpufwi_hip inverts. The pass condition is the
@@ -9,18 +12,16 @@ acq = (
     'sxbeg=32 szbeg=8 gxbeg=8 gzbeg=4 csdgather=n'
 )
 
-Flow('vtrue', None,
-     'math n1=48 n2=64 d1=10 d2=10 output="x1<240?1800:2500"')
-Flow('vinit', None,
-     'math n1=48 n2=64 d1=10 d2=10 output=2100')
+Flow('vtrue.rsf vinit.rsf', None,
+     'python3 make_vel.py', stdin=0, stdout=-1, rsfflow=0)
 
-Flow('shots time.rsf', 'vtrue',
-     'sfgenshots_hip ' + acq +
+Flow('shots time.rsf', 'vtrue.rsf',
+     os.path.join(bindir, 'sfgenshots_hip') + ' ' + acq +
      ' time=${TARGETS[1]} < $SOURCE > ${TARGETS[0]}',
      stdin=0, stdout=-1, rsfflow=0)
 
-Flow('vupdates grads illums objs', 'vinit shots',
-     'sfgpufwi_hip niter=4 rbell=2 verb=y '
+Flow('vupdates grads illums objs', 'vinit.rsf shots',
+     os.path.join(bindir, 'sfgpufwi_hip') + ' niter=4 rbell=2 verb=y '
      'shots=${SOURCES[1]} grads=${TARGETS[1]} illums=${TARGETS[2]} objs=${TARGETS[3]} '
      '< ${SOURCES[0]} > ${TARGETS[0]} 2> fwi.txt',
      stdin=0, stdout=-1, rsfflow=0)

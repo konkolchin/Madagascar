@@ -1,12 +1,14 @@
+import os
 from rsf.proj import *
+
+prog = os.path.join(os.environ.get('RSFROOT', ''), 'bin', 'sfewefd3d_gpu_p2p_hip')
 
 # ngpu=1 is the modelling result on device 0 (Radeon RX 7900 XTX).
 # The peer subgate is a separate target and is not folded into this one.
 Flow('inputs.ok', None, 'python3 make_inputs.py', stdin=0, stdout=-1, rsfflow=0)
 
 Flow('data time.txt', 'inputs.ok',
-     '/usr/bin/time -f "elapsed %e s" '
-     'sfewefd3d_gpu_p2p_hip ngpu=1 '
+     '/usr/bin/time -f "elapsed %e s" ' + prog + ' ngpu=1 '
      'ccc=ccc.rsf den=den.rsf sou=sou.rsf rec=rec.rsf wfl=wfl.rsf '
      'nbell=2 nb=4 jdata=1 verb=y snap=n free=n dabc=n ssou=n '
      '< wav.rsf > ${TARGETS[0]} 2> ${TARGETS[1]}',
