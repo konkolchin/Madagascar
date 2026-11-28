@@ -98,6 +98,21 @@ for prog in cuda_mpi_mains:
     if root:
         env.Install(bindir,prog)
 
+######################################################################
+# HIP of ewefd2d_gpu and ewefd3d_gpu_p2p only.
+# Built when HIPCC is set. The CUDA loop above is unchanged.
+HIPCC = os.environ.get('HIPCC')
+hip_progs = Split('ewefd2d_gpu ewefd3d_gpu_p2p')
+if HIPCC:
+    for hip_prog in hip_progs:
+        hip_cfile = env.Command('HIP'+hip_prog+'.c', 'M'+hip_prog+'.hip',
+                                'cp $SOURCE $TARGET')
+        hipbin = env.Program(hip_prog+'_hip', hip_cfile,
+                              CC=HIPCC,
+                              LINKFLAGS='',
+                              CFLAGS='-x hip -O3 -I' + Dir('.').srcnode().abspath)
+        if root:
+            env.Install(bindir, hipbin)
 
 ######################################################################
 # SELF-DOCUMENTATION
@@ -107,6 +122,9 @@ if root:
     main = 'sf%s.py' % user
 
     docs = [env.Doc(prog,'M' + prog+'.cu') for prog in cuda_mains + cuda_mpi_mains]
+    if HIPCC:
+        for hip_prog in hip_progs:
+            docs.append(env.Doc(hip_prog+'_hip', 'M'+hip_prog+'.hip'))
     env.Depends(docs,'#/framework/rsf/doc.py')	
     
     doc = env.RSF_Docmerge(main,docs)

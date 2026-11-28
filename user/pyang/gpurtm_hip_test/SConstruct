@@ -1,0 +1,25 @@
+from rsf.proj import *
+
+# One 2-D two-layer shot. phost=10 stores part of the effective
+# boundary in mapped host memory, which is the HIP-specific path.
+# imag1 is the Laplacian of the correlation image, imag2 of the
+# normalized image. A CUDA pair named imag1-cuda.rsf and imag2-cuda.rsf
+# in this directory is compared when it is present.
+pars = (
+    'fm=15 dt=0.001 nt=200 ns=1 ng=20 '
+    'jsx=1 jsz=0 jgx=3 jgz=0 '
+    'sxbeg=32 szbeg=16 gxbeg=4 gzbeg=8 '
+    'order=6 phost=10 vmute=1500 csdgather=n'
+)
+
+Flow('vel', None,
+     'math n1=48 n2=64 d1=10 d2=10 output="x1<240?1500:2500"')
+
+Flow('imag1 imag2 time.txt', 'vel',
+     'sfgpurtm_hip ' + pars +
+     ' imag2=${TARGETS[1]} < $SOURCE > ${TARGETS[0]} 2> ${TARGETS[2]}',
+     stdin=0, stdout=-1, rsfflow=0)
+
+Flow('gate.txt', 'imag1 imag2 time.txt',
+     'python3 check_gate.py ${SOURCES[0]} ${SOURCES[1]} ${SOURCES[2]} $TARGET',
+     stdin=0, stdout=-1, rsfflow=0)

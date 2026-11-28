@@ -1,0 +1,14 @@
+from rsf.proj import *
+
+Flow('inputs.ok', None, 'python3 make_inputs.py', stdin=0, stdout=-1, rsfflow=0)
+
+Flow('data time.txt', 'inputs.ok',
+     '/usr/bin/time -f "elapsed %e s" '
+     'sfewefd2d_gpu_hip ccc=ccc.rsf den=den.rsf sou=sou.rsf rec=rec.rsf '
+     'nbell=2 nb=4 jdata=1 gpu=0 verb=y snap=n free=n dabc=n ssou=n '
+     '< wav.rsf > ${TARGETS[0]} 2> ${TARGETS[1]}',
+     stdin=0, stdout=-1, rsfflow=0)
+
+Flow('gate.txt', 'data time.txt',
+     'python3 check_gate.py ${SOURCES[0]} ${SOURCES[1]} $TARGET',
+     stdin=0, stdout=-1, rsfflow=0)

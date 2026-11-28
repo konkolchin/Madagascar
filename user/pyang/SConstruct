@@ -186,19 +186,21 @@ for prog in cuda_mains:
         env.Install(bindir,prog)
 
 ######################################################################
-# 4b. HIP of gpufd3d only. Built when HIPCC is set (HIPCC=hipcc).
+# 4b. HIP programs. Built when HIPCC is set (HIPCC=hipcc).
 # Absent HIPCC leaves this block empty, so a CPU scons is unchanged.
-# Do not link cublas/cufft/cusparse; this program does not call them.
+# Do not link cublas/cufft/cusparse; these programs do not call them.
 HIPCC = os.environ.get('HIPCC')
+hip_progs = Split('gpufd3d gpurtm gpufwi genshots')
 if HIPCC:
-    hip_cfile = env.Command('HIPgpufd3d.c', 'Mgpufd3d.hip',
-                            'cp $SOURCE $TARGET')
-    hipprog = env.Program('gpufd3d_hip', hip_cfile,
-                          CC=HIPCC,
-                          LINKFLAGS='',
-                          CFLAGS='-x hip -O3')
-    if root:
-        env.Install(bindir, hipprog)
+    for hip_prog in hip_progs:
+        hip_cfile = env.Command('HIP'+hip_prog+'.c', 'M'+hip_prog+'.hip',
+                                'cp $SOURCE $TARGET')
+        hipbin = env.Program(hip_prog+'_hip', hip_cfile,
+                              CC=HIPCC,
+                              LINKFLAGS='',
+                              CFLAGS='-x hip -O3 -I' + Dir('.').srcnode().abspath)
+        if root:
+            env.Install(bindir, hipbin)
 
 #######################################################################
 # 5. compiling CUDA+MPI programs
@@ -278,7 +280,8 @@ if root:
 	   [env.Doc(prog,'M'+prog+'.f90',lang='f90') for prog in f90_mains]+\
 	   [env.Doc(prog,'M'+prog+'.py',lang='python') for prog in pymains]
     if HIPCC:
-        docs.append(env.Doc('gpufd3d_hip','Mgpufd3d.hip'))
+        for hip_prog in hip_progs:
+            docs.append(env.Doc(hip_prog+'_hip', 'M'+hip_prog+'.hip'))
     env.Depends(docs,'#/framework/rsf/doc.py')	
 
     doc = env.RSF_Docmerge(main,docs)

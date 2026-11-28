@@ -51,6 +51,20 @@ for prog in mains:
         env.Install(bindir,prog)
 
 ######################################################################
+# HIP of gpuktmig. Built only when HIPCC is set. The CUDA program
+# stays off the nvcc list (texture references do not build on CUDA 12).
+HIPCC = os.environ.get('HIPCC')
+if HIPCC:
+    hip_cfile = env.Command('HIPgpuktmig.c', 'Mgpuktmig.hip',
+                            'cp $SOURCE $TARGET')
+    hipprog = env.Program('gpuktmig_hip', hip_cfile,
+                          CC=HIPCC,
+                          LINKFLAGS='',
+                          CFLAGS='-x hip -O3 -I' + Dir('.').srcnode().abspath)
+    if root:
+        env.Install(bindir, hipprog)
+
+######################################################################
 # SELF-DOCUMENTATION
 ######################################################################
 if root:
@@ -58,6 +72,8 @@ if root:
     main = 'sf%s.py' % user
 
     docs = [env.Doc(prog,'M' + prog+'.cu') for prog in mains]
+    if HIPCC:
+        docs.append(env.Doc('gpuktmig_hip', 'Mgpuktmig.hip'))
     env.Depends(docs,'#/framework/rsf/doc.py')	
     
     doc = env.RSF_Docmerge(main,docs)

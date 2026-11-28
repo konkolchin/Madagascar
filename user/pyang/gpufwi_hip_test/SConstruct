@@ -1,0 +1,30 @@
+from rsf.proj import *
+
+# Observed shots come from sfgenshots_hip on the true model. The same
+# stencil is what sfgpufwi_hip inverts. The pass condition is the
+# normalized objective, not a match to an NVIDIA velocity iterate.
+acq = (
+    'amp=1 fm=10 dt=0.0008 nt=250 ns=1 ng=24 '
+    'jsx=1 jsz=0 jgx=2 jgz=0 '
+    'sxbeg=32 szbeg=8 gxbeg=8 gzbeg=4 csdgather=n'
+)
+
+Flow('vtrue', None,
+     'math n1=48 n2=64 d1=10 d2=10 output="x1<240?1800:2500"')
+Flow('vinit', None,
+     'math n1=48 n2=64 d1=10 d2=10 output=2100')
+
+Flow('shots time.rsf', 'vtrue',
+     'sfgenshots_hip ' + acq +
+     ' time=${TARGETS[1]} < $SOURCE > ${TARGETS[0]}',
+     stdin=0, stdout=-1, rsfflow=0)
+
+Flow('vupdates grads illums objs', 'vinit shots',
+     'sfgpufwi_hip niter=4 rbell=2 verb=y '
+     'shots=${SOURCES[1]} grads=${TARGETS[1]} illums=${TARGETS[2]} objs=${TARGETS[3]} '
+     '< ${SOURCES[0]} > ${TARGETS[0]} 2> fwi.txt',
+     stdin=0, stdout=-1, rsfflow=0)
+
+Flow('gate.txt', 'objs fwi.txt',
+     'python3 check_gate.py ${SOURCES[0]} ${SOURCES[1]} $TARGET',
+     stdin=0, stdout=-1, rsfflow=0)

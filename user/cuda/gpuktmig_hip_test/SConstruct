@@ -1,0 +1,15 @@
+from rsf.proj import *
+
+# Point diffractor, a handful of traces. The CUDA program is not on the
+# nvcc list, so this recipe runs the HIP binary only.
+Flow('inputs.ok', None, 'python3 make_inputs.py', stdin=0, stdout=-1, rsfflow=0)
+
+Flow('image time.txt', 'inputs.ok',
+     'sfgpuktmig_hip vrms=vrms.rsf sxsy=sxsy.rsf gxgy=gxgy.rsf cxcy=cxcy.rsf '
+     'apx=4 apy=1 maxtri=5 trfact=1 dbtr=9 verb=y '
+     '< data.rsf > ${TARGETS[0]} 2> ${TARGETS[1]}',
+     stdin=0, stdout=-1, rsfflow=0)
+
+Flow('gate.txt', 'image time.txt',
+     'python3 check_gate.py ${SOURCES[0]} ${SOURCES[1]} $TARGET',
+     stdin=0, stdout=-1, rsfflow=0)
