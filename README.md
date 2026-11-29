@@ -1,3 +1,21 @@
+## HIP port
+
+This fork builds a HIP version of selected GPU programs. The CUDA sources are unchanged. The HIP build is opt-in: set `HIPCC` to `hipcc` and run the normal install. With `HIPCC` unset, the CPU and CUDA builds stay as they are upstream.
+
+The HIP programs are `sfgpufd3d_hip`, `sfgpurtm_hip`, `sfgenshots_hip`, `sfgpufwi_hip`, `sfgpuktmig_hip`, `sfewefd2d_gpu_hip`, and `sfewefd3d_gpu_p2p_hip`. Kirchhoff migration uses HIP texture objects. The CUDA target `sfgpuktmig` stays out of the build, which is how upstream leaves it on CUDA 12 and later. The 3-D elastic halo exchange remains a device-to-device copy with `hipMemcpyDefault`.
+
+The table below compares this fork on a Radeon RX 7900 XTX with the original CUDA programs on an RTX 4080. Both sides ran the same small models. A match means the largest absolute difference is within 1% of the larger peak, the same bar used for the CPU reference in [2D3D-TI-FD-RTM-cuda](https://github.com/konkolchin/2D3D-TI-FD-RTM-cuda).
+
+| Output | Max abs / larger peak |
+|---|---:|
+| Elastic 2-D seismogram | 0.0001% |
+| Elastic 3-D seismogram, one GPU | 0.0002% |
+| FWI shot gather | 0.0003% |
+| FWI velocity after 4 iterations | 0.0008% |
+| RTM image, away from a 6-cell border | 0.0003% |
+
+On these outputs the HIP result matches the CUDA result. Two full-grid outputs sit outside that bar. The RTM image differs by 17% of its peak and the RTM Laplacian by 34%; both differences are the top row, `z = 0`, and the image peak value and location are the same on both GPUs. The four FWI objective samples differ by 1.97% of the initial value 1, while the velocity volumes in the table still match. `sfgpuktmig` has no CUDA binary on CUDA 13, so Kirchhoff is not in the table. These models finish in a fraction of a second; the 4080 shot timer was the shorter one (RTM 0.013 s on the 4080, 0.021 s on the 7900).
+
 <p align="center">
   <img src=https://ahay.org//wikilocal/style/Madagascar2.png>
 </p>
@@ -55,21 +73,3 @@ See the INSTALL.txt document for build instructions.
 While written from scratch, Madagascar borrows ideas from the design of SEPlib, a publicly available software package maintained by Bob Clapp at the Stanford Exploration Project (SEP). Generations of SEP students and researchers contributed to SEPlib. The most significant contributions came from Rob Clayton, Jon Claerbout, Dave Hale, Stew Levin, Rick Ottolini, Joe Dellinger, Steve Cole, Dave Nichols, Martin Karrenbach, Biondo Biondi, and Bob Clapp.
 
 Madagascar was started in 2003 under the name RSF (Regularly Sampled Format) by Sergey Fomel. Since then, many other people have contributed to it. See the AUTHORS.txt file for an incomplete list.
-
-## HIP port
-
-This fork builds a HIP version of selected GPU programs. The CUDA sources are unchanged. The HIP build is opt-in: set `HIPCC` to `hipcc` and run the normal install. With `HIPCC` unset, the CPU and CUDA builds stay as they are upstream.
-
-The HIP programs are `sfgpufd3d_hip`, `sfgpurtm_hip`, `sfgenshots_hip`, `sfgpufwi_hip`, `sfgpuktmig_hip`, `sfewefd2d_gpu_hip`, and `sfewefd3d_gpu_p2p_hip`. Kirchhoff migration uses HIP texture objects. The CUDA target `sfgpuktmig` stays out of the build, which is how upstream leaves it on CUDA 12 and later. The 3-D elastic halo exchange remains a device-to-device copy with `hipMemcpyDefault`.
-
-The table below compares this fork on a Radeon RX 7900 XTX with the original CUDA programs on an RTX 4080. Both sides ran the same small models. A match means the largest absolute difference is within 1% of the larger peak, the same bar used for the CPU reference in [2D3D-TI-FD-RTM-cuda](https://github.com/konkolchin/2D3D-TI-FD-RTM-cuda).
-
-| Output | Max abs / larger peak |
-|---|---:|
-| Elastic 2-D seismogram | 0.0001% |
-| Elastic 3-D seismogram, one GPU | 0.0002% |
-| FWI shot gather | 0.0003% |
-| FWI velocity after 4 iterations | 0.0008% |
-| RTM image, away from a 6-cell border | 0.0003% |
-
-On these outputs the HIP result matches the CUDA result. Two full-grid outputs sit outside that bar. The RTM image differs by 17% of its peak and the RTM Laplacian by 34%; both differences are the top row, `z = 0`, and the image peak value and location are the same on both GPUs. The four FWI objective samples differ by 1.97% of the initial value 1, while the velocity volumes in the table still match. `sfgpuktmig` has no CUDA binary on CUDA 13, so Kirchhoff is not in the table. These models finish in a fraction of a second; the 4080 shot timer was the shorter one (RTM 0.013 s on the 4080, 0.021 s on the 7900).
