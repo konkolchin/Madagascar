@@ -740,7 +740,9 @@ int main(int argc, char* argv[])
     free(**tyz); free(*tyz); free(tyz);
     free(**tzx); free(*tzx); free(tzx);
 
-    free(**uc);  free(*uc);  free(uc);    
+    if (uc) {
+	free(**uc); free(*uc); free(uc);
+    }
 
     if(opot) {
 	free(**qp);  free(*qp);  free(qp);    
