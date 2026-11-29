@@ -16,6 +16,8 @@ The table below compares this fork on a Radeon RX 7900 XTX with the original CUD
 
 On these outputs the HIP result matches the CUDA result. Two full-grid outputs sit outside that bar. The RTM image differs by 17% of its peak and the RTM Laplacian by 34%; both differences are the top row, `z = 0`, and the image peak value and location are the same on both GPUs. The four FWI objective samples differ by 1.97% of the initial value 1, while the velocity volumes in the table still match. `sfgpuktmig` has no CUDA binary on CUDA 13, so Kirchhoff is not in the table. These models finish in a fraction of a second; the 4080 shot timer was the shorter one (RTM 0.013 s on the 4080, 0.021 s on the 7900).
 
+For questions, write to konkolchin@luxoft.com.
+
 <p align="center">
   <img src=https://ahay.org//wikilocal/style/Madagascar2.png>
 </p>
